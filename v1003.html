@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#2D6A4F">
+<title>Textile Quality Control - Application Intégrée</title>
+<style>
+:root{
+  --primary:#2D6A4F; --bg:#F8FAF9; --surface:#fbf0f0; --soft:#E0EBE6;
+  --green2:#6179c2; --dark:#34433e; --muted:#0f1412; --danger:#b42318;
+  --warning:#b54708; --border:#dce5e1; --shadow:0 8px 24px rgba(27,38,34,.07);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--dark);font-family:Inter,Arial,sans-serif}
+body{min-height:100vh;overscroll-behavior:none}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+h1,h2,h3{font-family:"Plus Jakarta Sans",Inter,Arial,sans-serif;margin:0}
+.app{display:none;min-height:100vh}
+.sidebar{width:245px;background:#fff;border-right:1px solid var(--border);position:fixed;inset:0 auto 0 0;padding:22px 14px;z-index:20}
+.brand{display:flex;gap:10px;align-items:center;padding:8px 10px 22px}
+.logo{width:38px;height:38px;border-radius:11px;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:800}
+.brand strong{font-size:15px}.brand small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.nav{display:grid;gap:5px}
+.nav button{border:0;background:transparent;text-align:left;padding:12px 13px;border-radius:10px;color:#53605a;display:flex;gap:10px;align-items:center}
+.nav button:hover,.nav button.active{background:var(--soft);color:var(--primary);font-weight:700}
+.main{margin-left:245px;width:calc(100% - 245px);min-height:100vh}
+.topbar{height:70px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 30px;position:sticky;top:0;z-index:10}
+.topbar .title{font-weight:800;font-size:18px}.status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+.dot{width:8px;height:8px;border-radius:50%;background:#18a558}.dot.off{background:#d92d20}
+.content{padding:28px;max-width:1500px;margin:auto}
+.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin-bottom:24px}
+.page-head p{margin:6px 0 0;color:var(--muted);font-size:13px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--border);background:#fff;color:var(--dark);border-radius:9px;padding:10px 14px;font-weight:700}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}.btn.danger{color:var(--danger)}
+.btn.small{padding:7px 10px;font-size:12px}
+.grid{display:grid;gap:16px}.grid5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.grid4{grid-template-columns:repeat(4,minmax(0,1fr))}.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
+.kpi .label{color:var(--muted);font-size:12px;font-weight:700}.kpi .value{font-size:26px;font-weight:850;margin-top:8px}.kpi .sub{font-size:11px;color:var(--muted);margin-top:4px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.field{display:grid;gap:6px}.field label{font-size:11px;font-weight:800;color:#56635d}.field input,.field select,.field textarea{width:100%;border:1px solid var(--border);border-radius:9px;padding:10px;background:#fff;color:var(--dark);outline:none}.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(45,106,79,.1)}
+.table-wrap{overflow:auto}.table{width:100%;border-collapse:collapse;font-size:13px}.table th,.table td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--border);white-space:nowrap}.table th{font-size:11px;color:var(--muted);text-transform:uppercase}
+.badge{display:inline-flex;padding:5px 8px;border-radius:99px;font-size:10px;font-weight:800}.ok{background:#e7f6ec;color:#177245}.bad{background:#fdecea;color:#b42318}.warn{background:#fff2df;color:#9a4b05}.neutral{background:#eef2f0;color:#53605a}
+.chart{min-height:260px;position:relative}.bars{height:220px;display:flex;align-items:flex-end;gap:10px;padding:15px 5px;border-bottom:1px solid var(--border)}.bar{flex:1;background:var(--primary);border-radius:6px 6px 0 0;min-width:15px;position:relative}.bar span{position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);font-size:9px;white-space:nowrap;color:var(--muted)}.bar em{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-style:normal;font-size:10px;font-weight:700}
+.pie{width:190px;height:190px;border-radius:50%;margin:15px auto;background:conic-gradient(var(--primary) 0 40%,#6d9e88 40% 65%,#a7d6b9 65% 82%,#d7e5df 82% 100%);position:relative}.pie:after{content:"";position:absolute;inset:50px;background:#fff;border-radius:50%}.legend{display:grid;gap:7px;margin-top:12px}.legend div{display:flex;justify-content:space-between;font-size:12px}.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--primary);margin-right:6px}
+.form-section{margin-bottom:18px}.section-title{font-size:14px;font-weight:850;margin-bottom:12px;padding-bottom:9px;border-bottom:1px solid var(--border)}
+.defect-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.defect{border:1px solid var(--border);border-radius:11px;padding:12px;background:#fff}.defect .top{display:flex;justify-content:space-between;gap:8px}.defect small{color:var(--muted)}.counter{display:flex;align-items:center;gap:10px;margin-top:9px}.counter button{width:30px;height:30px;border:1px solid var(--border);background:#f8faf9;border-radius:8px;font-weight:900}.counter strong{min-width:24px;text-align:center}
+.empty{text-align:center;color:var(--muted);padding:35px}
+.modal-bg{position:fixed;inset:0;background:rgba(27,38,34,.42);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}.modal-bg.show{display:flex}.modal{background:#fff;width:min(720px,100%);max-height:90vh;overflow:auto;border-radius:16px;padding:22px}.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.x{border:0;background:#f0f3f1;border-radius:50%;width:32px;height:32px}
+.toast{position:fixed;right:20px;bottom:20px;background:var(--dark);color:#fff;padding:12px 16px;border-radius:10px;display:none;z-index:100;font-size:13px}.toast.show{display:block}
+.mobile-nav{display:none}
+.user-chip{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}.avatar{width:30px;height:30px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--primary);font-weight:800}
+.logout-btn{border:none;background:none;cursor:pointer;color:var(--danger);font-size:16px;padding:4px 8px;border-radius:6px;}
+.logout-btn:hover{background:#fffdfd}
+
+@media print {
+  .sidebar, .topbar, .actions, .filters, .mobile-nav, .btn { display: none !important; }
+  .main { margin-left: 0 !important; width: 100% !important; }
+  .content { padding: 0 !important; }
+  .card { box-shadow: none !important; border: 1px solid #ccc !important; }
+}
+@media(max-width:1100px){.grid5{grid-template-columns:repeat(3,1fr)}.grid4{grid-template-columns:repeat(2,1fr)}.defect-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){
+  .sidebar{display:none}.main{margin-left:0;width:100%;padding-bottom:75px}.topbar{padding:0 16px;height:62px}.content{padding:18px 14px}.grid5,.grid4,.grid3,.grid2,.defect-grid{grid-template-columns:1fr}.page-head{display:block}.actions{margin-top:12px}.mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--border);z-index:30;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}.mobile-nav button{border:0;background:transparent;font-size:10px;color:var(--muted);display:grid;gap:3px;justify-items:center}.mobile-nav button.active{color:var(--primary);font-weight:800}.card{padding:15px}.kpi .value{font-size:22px}
+}
+@media(prefers-color-scheme:dark){
+  body.dark-auto{background:#0d1410;color:#5eb9e3}
+}
+.auth-screen{min-height:100vh;display:none;align-items:center;justify-content:center;background:linear-gradient(135deg,#F8FAF9 0%,#E0EBE6 100%);padding:20px}
+.auth-card{width:min(430px,100%);background:#fff;border:1px solid var(--border);border-radius:18px;padding:30px;box-shadow:0 16px 50px rgba(27,38,34,.12)}
+.auth-brand{text-align:center;margin-bottom:24px}.auth-brand .logo{margin:0 auto 12px}.auth-brand h1{font-size:22px}.auth-brand p{color:var(--muted);font-size:12px;margin:6px 0 0}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;background:#f1f4f2;padding:4px;border-radius:10px;margin-bottom:20px}.auth-tabs button{border:0;background:transparent;padding:9px;border-radius:8px;font-weight:700;color:var(--muted)}.auth-tabs button.active{background:#fff;color:var(--primary);box-shadow:0 2px 8px rgba(27,38,34,.08)}
+.auth-form{display:grid;gap:13px}.auth-form .btn{width:100%;margin-top:5px}.auth-error{display:none;background:#f9f3f2;color:#b42318;border-radius:9px;padding:9px;font-size:12px}
+</style>
+</head>
+<body>
+
+<div class="auth-screen" id="authScreen">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <div class="logo">QC</div>
+      <h1>Textile Quality Control</h1>
+      <p>Gestion et analyse du contrôle qualité textile</p>
+    </div>
+    <div class="auth-tabs">
+      <button id="loginTab" class="active" onclick="showAuth('login')">Connexion</button>
+      <button id="signupTab" onclick="showAuth('signup')">Créer un compte</button>
+    </div>
+    <div id="authError" class="auth-error"></div>
+    <form id="loginForm" class="auth-form" onsubmit="event.preventDefault();loginUser()">
+      <div class="field"><label>Adresse email</label><input id="loginEmail" type="email" placeholder="exemple@email.com" required></div>
+      <div class="field"><label>Mot de passe</label><input id="loginPassword" type="password" placeholder="Mot de passe" required></div>
+      <button class="btn primary" type="submit">Se connecter</button>
+    </form>
+    <form id="signupForm" class="auth-form" style="display:none" onsubmit="event.preventDefault();signupUser()">
+      <div class="field"><label>Adresse email</label><input id="signupEmail" type="email" placeholder="exemple@email.com" required></div>
+      <div class="field"><label>Mot de passe</label><input id="signupPassword" type="password" placeholder="Mot de passe" required></div>
+      <div class="field"><label>Confirmer le mot de passe</label><input id="signupConfirm" type="password" placeholder="Confirmer le mot de passe" required></div>
+      <div class="field"><label>Rôle de l'utilisateur</label>
+        <select id="signupRole" required>
+          <option value="">Sélectionner</option>
+          <option value="Contrôleur qualité">Contrôleur qualité</option>
+          <option value="Responsable qualité">Responsable qualité</option>
+          <option value="Administrateur">Administrateur</option>
+        </select>
+      </div>
+      <button class="btn primary" type="submit">Créer mon compte</button>
+    </form>
+    <p style="font-size:10px;color:var(--muted);text-align:center;margin:18px 0 0">
+      Version locale de démonstration : les comptes sont conservés dans le navigateur.
+    </p>
+  </div>
+</div>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="logo">QC</div><div><strong>Textile Quality</strong><small>Quality Control</small></div></div>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div class="title" id="topTitle">Accueil</div>
+      <div style="display:flex;align-items:center;gap:18px">
+        <div class="user-chip" id="userChip"></div>
+        <button class="logout-btn" onclick="logout()" title="Déconnexion">🚪</button>
+        <div class="status"><span class="dot" id="networkDot"></span><span id="networkText">En ligne</span></div>
+      </div>
+    </header>
+    <section class="content" id="app"></section>
+  </main>
+</div>
+
+<nav class="mobile-nav" id="mobileNav"></nav>
+<div class="modal-bg" id="modalBg"><div class="modal"><div class="modal-head"><h3 id="modalTitle"></h3><button class="x" onclick="closeModal()">×</button></div><div id="modalBody"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY="tqc_v1";
+const seed={
+  clients:[
+    {id:"C001",name:"HUSH"},{id:"C002",name:"DONNA IDA"},{id:"C003",name:"LA REDOUTE"}
+  ],
+  articles:[
+    {id:"A001",ref:"ART-001",name:"Pantalon SIROCCO",client:"C001"},
+    {id:"A002",ref:"ART-002",name:"Jean Basic",client:"C002"},
+    {id:"A003",ref:"ART-003",name:"Pantalon Denim",client:"C003"}
+  ],
+  classes:["Confection","Tissage","Matière","Lavage","Teinture","Finition"],
+  defects:[
+    {id:"D001",class:"Confection",name:"Confection"},
+    {id:"D002",class:"Confection",name:"Jambe tournante"},
+    {id:"D003",class:"Matière",name:"Tache d'huile"},
+    {id:"D004",class:"Tissage",name:"Trou tissu"},
+    {id:"D005",class:"Lavage",name:"Variation de teinte"},
+    {id:"D006",class:"Finition",name:"Plis"}
+  ],
+  controls:[
+    {id:"QC-001",date:"2026-08-10",of:"OF-1001",client:"C001",article:"A001",phase:"Piquage",controlled:100,defects:[{defect:"D001",qty:3},{defect:"D002",qty:2}]},
+    {id:"QC-002",date:"2026-08-11",of:"OF-1002",client:"C002",article:"A002",phase:"Lavage",controlled:120,defects:[{defect:"D005",qty:5},{defect:"D003",qty:1}]},
+    {id:"QC-003",date:"2026-08-12",of:"OF-1003",client:"C003",article:"A003",phase:"Finition",controlled:80,defects:[{defect:"D004",qty:2}]}
+  ],
+  actions:[
+    {id:"AC-001",title:"Réglage machine de piquage",control:"QC-001",responsible:"Chef atelier",due:"2026-08-20",status:"En cours",effectiveness:"À vérifier"}
+  ]
+};
+
+let db=JSON.parse(localStorage.getItem(KEY)||"null")||seed;
+let page="home", editingControl=null, currentDef={};
+const USERS_KEY="tqc_users_v1";
+const SESSION_KEY="tqc_session_v1";
+let users=JSON.parse(localStorage.getItem(USERS_KEY)||"[]");
+let session=JSON.parse(localStorage.getItem(SESSION_KEY)||"null");
+
+function saveUsers(){localStorage.setItem(USERS_KEY,JSON.stringify(users))}
+function setSession(user){session=user;localStorage.setItem(SESSION_KEY,JSON.stringify(user))}
+
+function showAuth(mode){
+  document.getElementById("loginTab").classList.toggle("active",mode==="login");
+  document.getElementById("signupTab").classList.toggle("active",mode==="signup");
+  document.getElementById("loginForm").style.display=mode==="login"?"grid":"none";
+  document.getElementById("signupForm").style.display=mode==="signup"?"grid":"none";
+  document.getElementById("authError").style.display="none";
+}
+
+function authError(msg){const e=document.getElementById("authError");e.textContent=msg;e.style.display="block"}
+
+function loginUser(){
+  const email=document.getElementById("loginEmail").value.trim().toLowerCase();
+  const password=document.getElementById("loginPassword").value;
+  const u=users.find(x=>x.email===email);
+  if(!u){authError("Ce compte n'existe pas. Créez d'abord un compte.");return}
+  if(u.password!==password){authError("Adresse email ou mot de passe incorrect.");return}
+  setSession({email:u.email,role:u.role});initApplication();
+}
+
+function signupUser(){
+  const email=document.getElementById("signupEmail").value.trim().toLowerCase();
+  const password=document.getElementById("signupPassword").value;
+  const confirm=document.getElementById("signupConfirm").value;
+  const role=document.getElementById("signupRole").value;
+  if(password!==confirm){authError("Les mots de passe ne correspondent pas.");return}
+  if(!role){authError("Veuillez sélectionner le rôle de l'utilisateur.");return}
+  if(users.some(x=>x.email===email)){authError("Un compte existe déjà avec cette adresse email.");return}
+  const u={email,password,role};
+  users.push(u);saveUsers();setSession({email,role});initApplication();
+}
+
+function logout(){
+  localStorage.removeItem(SESSION_KEY);session=null;
+  document.querySelector(".app").style.display="none";
+  document.getElementById("authScreen").style.display="flex";
+  showAuth("login");
+  toast("Déconnexion réussie");
+}
+
+function updateUserChip(){
+  const el=document.getElementById("userChip");
+  if(el && session)el.innerHTML=`<span class="avatar">${esc(session.email.charAt(0).toUpperCase())}</span><span>${esc(session.role)}</span>`;
+}
+
+function initApplication(){
+  document.getElementById("authScreen").style.display="none";
+  document.querySelector(".app").style.display="flex";
+  updateUserChip();network();render();
+}
+
+function save(){localStorage.setItem(KEY,JSON.stringify(db))}
+function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
+function toast(s){const t=document.getElementById("toast");t.textContent=s;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200)}
+
+function clientName(id){return db.clients.find(x=>x.id===id)?.name||id||"—"}
+function articleName(id){const a=db.articles.find(x=>x.id===id);return a?a.name:"—"}
+function defectName(id){return db.defects.find(x=>x.id===id)?.name||id}
+function defectClass(id){return db.defects.find(x=>x.id===id)?.class||"—"}
+
+function metrics(){
+  let controlled=db.controls.reduce((s,c)=>s+Number(c.controlled||0),0);
+  let defective=db.controls.reduce((s,c)=>s+c.defects.reduce((a,d)=>a+Number(d.qty||0),0),0);
+  return {controlled,defective,conform:Math.max(0,controlled-defective),defRate:controlled?defective/controlled*100:0,confRate:controlled?Math.max(0,controlled-defective)/controlled*100:0}
+}
+
+function defectStats(){
+  const m={};db.controls.forEach(c=>c.defects.forEach(d=>m[d.defect]=(m[d.defect]||0)+Number(d.qty||0)));
+  return Object.entries(m).map(([id,qty])=>({id,name:defectName(id),class:defectClass(id),qty})).sort((a,b)=>b.qty-a.qty)
+}
+
+function navItems(){return [["home","⌂","Accueil"],["controls","▣","Contrôles"],["new","＋","Nouveau contrôle"],["defects","⚠","Défauts"],["analysis","◔","Analyses"],["actions","✓","Actions correctives"],["more","☰","Plus"]]}
+
+function renderNav(){
+  const html=navItems().map(x=>`<button class="${page===x[0]?'active':''}" onclick="go('${x[0]}')"><span>${x[1]}</span>${x[2]}</button>`).join("");
+  document.getElementById("nav").innerHTML=html;
+  document.getElementById("mobileNav").innerHTML=navItems().slice(0,5).map(x=>`<button class="${page===x[0]?'active':''}" onclick="go('${x[0]}')"><span>${x[1]}</span>${x[2]}</button>`).join("");
+}
+
+function go(p){page=p;render()}
+
+function render(){
+  renderNav();
+  document.getElementById("topTitle").textContent=navItems().find(x=>x[0]===page)?.[2]||"Accueil";
+  const views={home:home,controls:controls,new:newControl,defects:defects,analysis:analysis,actions:actions,more:more};
+  document.getElementById("app").innerHTML=views[page]();
+  bindPage();
+}
+
+function home(){
+  const m=metrics(), stats=defectStats(), max=Math.max(1,...stats.map(x=>x.qty));
+  return `<div class="page-head"><div><h1>Tableau de bord qualité</h1><p>Suivi global du contrôle qualité textile</p></div><div class="actions"><button class="btn primary" onclick="go('new')">＋ Nouveau contrôle</button></div></div>
+  <div class="filters"><div class="field"><label>Période</label><select onchange="toast('Filtre période prêt')"><option>Toutes les périodes</option><option>Aujourd'hui</option><option>Cette semaine</option><option>Ce mois</option></select></div><div class="field"><label>Client</label><select><option>Tous les clients</option>${db.clients.map(c=>`<option>${esc(c.name)}</option>`).join("")}</select></div><div class="field"><label>Article</label><select><option>Tous les articles</option>${db.articles.map(a=>`<option>${esc(a.name)}</option>`).join("")}</select></div></div>
+  <div class="grid grid5">
+  ${kpi("Quantité contrôlée",m.controlled.toLocaleString(),"pièces")}
+  ${kpi("Quantité défectueuse",m.defective.toLocaleString(),"pièces")}
+  ${kpi("Quantité conforme",m.conform.toLocaleString(),"pièces")}
+  ${kpi("Taux de défaut",m.defRate.toFixed(2)+" %","objectif < 2.5%")}
+  ${kpi("Taux de conformité",m.confRate.toFixed(2)+" %","")}
+  </div>
+  <div class="grid grid2" style="margin-top:16px">
+   <div class="card"><div class="section-title">Répartition par type de défaut</div><div class="pie"></div><div class="legend">${stats.slice(0,5).map((s,i)=>`<div><span><i style="opacity:${1-i*.13}"></i>${esc(s.name)}</span><b>${s.qty}</b></div>`).join("")||"<div>Aucune donnée</div>"}</div></div>
+   <div class="card"><div class="section-title">Top défauts</div><div class="chart"><div class="bars">${stats.slice(0,8).map(s=>`<div class="bar" style="height:${Math.max(5,s.qty/max*85)}%"><em>${s.qty}</em><span>${esc(s.name.slice(0,13))}</span></div>`).join("")||"<div class='empty'>Aucune donnée</div>"}</div></div></div>
+  </div>
+  <div class="grid grid2" style="margin-top:16px">
+   <div class="card"><div class="section-title">Évolution des contrôles</div>${evolutionChart()}</div>
+   <div class="card"><div class="section-title">Derniers contrôles</div>${recentTable()}</div>
+  </div>`;
+}
+
+function kpi(label,val,sub){return `<div class="card kpi"><div class="label">${label}</div><div class="value">${val}</div><div class="sub">${sub}</div></div>`}
+
+function evolutionChart(){
+  const days=[...new Set(db.controls.map(c=>c.date))].sort().slice(-7);
+  if(!days.length)return "<div class='empty'>Aucune donnée</div>";
+  const vals=days.map(d=>db.controls.filter(c=>c.date===d).reduce((s,c)=>s+c.controlled,0)), max=Math.max(1,...vals);
+  return `<div class="chart"><div class="bars">${vals.map((v,i)=>`<div class="bar" style="height:${Math.max(4,v/max*85)}%"><em>${v}</em><span>${days[i].slice(5)}</span></div>`).join("")}</div></div>`;
+}
+
+function recentTable(){
+  if(!db.controls.length)return "<div class='empty'>Aucun contrôle</div>";
+  return `<div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>OF</th><th>Client</th><th>Article</th><th>Défaut</th></tr></thead><tbody>${db.controls.slice(-5).reverse().map(c=>`<tr><td>${c.date}</td><td><b>${esc(c.of)}</b></td><td>${esc(clientName(c.client))}</td><td>${esc(articleName(c.article))}</td><td>${c.defects.reduce((s,d)=>s+d.qty,0)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+
+function controls(){
+  return `<div class="page-head">
+    <div><h1>Contrôles qualité</h1><p>Historique et suivi des contrôles enregistrés</p></div>
+    <div class="actions">
+      <button class="btn" onclick="exportExcel()">📊 Exporter Excel</button>
+      <button class="btn" onclick="exportPDF()">📄 Imprimer / PDF</button>
+      <button class="btn primary" onclick="go('new')">＋ Nouveau contrôle</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="filters">
+      <div class="field"><label>Recherche</label><input id="searchCtrl" placeholder="OF, client, article..." oninput="filterControls()"></div>
+      <div class="field"><label>Phase</label><select id="phaseCtrl" onchange="filterControls()"><option value="">Toutes</option><option>Piquage</option><option>Lavage</option><option>Finition</option><option>Contrôle final</option></select></div>
+    </div>
+    <div id="controlTable"></div>
+  </div>`;
+}
+
+function filterControls(){
+  const q=(document.getElementById("searchCtrl")?.value||"").toLowerCase(), ph=document.getElementById("phaseCtrl")?.value||"";
+  const arr=db.controls.filter(c=>(`${c.of} ${clientName(c.client)} ${articleName(c.article)}`).toLowerCase().includes(q)&&(!ph||c.phase===ph));
+  document.getElementById("controlTable").innerHTML=`<div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>OF</th><th>Client</th><th>Article</th><th>Phase</th><th>Qté</th><th>Défauts</th><th></th></tr></thead><tbody>${arr.map(c=>`<tr><td>${c.date}</td><td><b>${esc(c.of)}</b></td><td>${esc(clientName(c.client))}</td><td>${esc(articleName(c.article))}</td><td><span class="badge neutral">${esc(c.phase)}</span></td><td>${c.controlled}</td><td><span class="badge ${c.defects.reduce((s,d)=>s+d.qty,0)>0?'bad':'ok'}">${c.defects.reduce((s,d)=>s+d.qty,0)}</span></td><td><button class="btn small" onclick="viewControl('${c.id}')">Détails</button></td></tr>`).join("")||`<tr><td colspan="8" class="empty">Aucun contrôle trouvé</td></tr>`}</tbody></table></div>`;
+}
+
+function newControl(){
+  const c=editingControl||{date:new Date().toISOString().slice(0,10),of:"",client:"",article:"",phase:"Piquage",controlled:0,defects:[]};
+  return `<div class="page-head">
+    <div><h1>${editingControl?"Modifier le contrôle":"Nouveau contrôle"}</h1><p>Informations générales et déclaration des défauts</p></div>
+    <div class="actions"><button type="button" class="btn" onclick="resetForm()">↺ Réinitialiser la saisie</button></div>
+  </div>
+  <form class="card" onsubmit="event.preventDefault();saveControl()">
+  <div class="form-section"><div class="section-title">Informations du contrôle</div><div class="grid grid4">
+  <div class="field"><label>Date</label><input id="fDate" type="date" value="${c.date}"></div>
+  <div class="field"><label>N° OF</label><input id="fOF" value="${esc(c.of)}" placeholder="OF-0001" required></div>
+  <div class="field"><label>Client</label><select id="fClient" onchange="refreshArticleSelect()"><option value="">Choisir un client</option>${db.clients.map(x=>`<option value="${x.id}" ${c.client===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select><button type="button" class="btn small" onclick="inlineClient()">＋ Nouveau client</button></div>
+  <div class="field"><label>Article</label><select id="fArticle"><option value="">Choisir un article</option>${db.articles.map(x=>`<option value="${x.id}" ${c.article===x.id?"selected":""}>${esc(x.ref)} — ${esc(x.name)}</option>`).join("")}</select><button type="button" class="btn small" onclick="inlineArticle()">＋ Nouvel article</button></div>
+  <div class="field"><label>Phase</label><select id="fPhase"><option>Piquage</option><option>Lavage</option><option>Finition</option><option>Contrôle final</option><option>Repassage</option></select></div>
+  <div class="field"><label>Quantité contrôlée</label><input id="fQty" type="number" min="0" value="${c.controlled}" required></div>
+  </div></div>
+  <div class="form-section"><div class="section-title">Déclaration des défauts</div><p style="font-size:12px;color:var(--muted)">Utilisez + et − pour saisir plusieurs défauts simultanément.</p>
+  <div id="defectPicker">${defectPicker(c.defects)}</div>
+  <button type="button" class="btn" style="margin-top:12px" onclick="inlineDefect()">＋ Ajouter un type / une classe de défaut</button>
+  </div>
+  <div style="display:flex;justify-content:flex-end;gap:8px">
+    <button type="button" class="btn" onclick="resetForm()">↺ Réinitialiser</button>
+    <button type="button" class="btn" onclick="go('controls')">Annuler</button>
+    <button class="btn primary">${editingControl?"Mettre à jour":"Enregistrer le contrôle"}</button>
+  </div>
+  </form>`;
+}
+
+function resetForm(){
+  editingControl=null;
+  currentDef={};
+  render();
+  toast("Formulaire réinitialisé");
+}
+
+function defectPicker(selected){
+  return db.classes.map(cl=>{
+    const ds=db.defects.filter(d=>d.class===cl);
+    if(!ds.length)return "";
+    return `<div style="margin-bottom:15px"><b style="font-size:12px">${esc(cl)}</b><div class="defect-grid" style="margin-top:7px">${ds.map(d=>{let x=selected.find(s=>s.defect===d.id);let n=x?.qty||0;return `<div class="defect"><div class="top"><div><b>${esc(d.name)}</b><br><small>${esc(d.class)}</small></div><span class="badge neutral" id="cnt-${d.id}">${n}</span></div><div class="counter"><button type="button" onclick="changeDef('${d.id}',-1)">−</button><strong id="num-${d.id}">${n}</strong><button type="button" onclick="changeDef('${d.id}',1)">+</button></div></div>`}).join("")}</div></div>`;
+  }).join("")||"<div class='empty'>Aucun défaut. Ajoutez une classe et un type.</div>";
+}
+
+function changeDef(id,delta){
+  currentDef[id]=Math.max(0,(currentDef[id]||0)+delta);
+  const a=document.getElementById("num-"+id),b=document.getElementById("cnt-"+id);
+  if(a)a.textContent=currentDef[id];if(b)b.textContent=currentDef[id];
+}
+
+function bindPage(){
+  if(page==="controls")filterControls();
+  if(page==="new"){
+    const c=editingControl||{defects:[]};currentDef={};
+    (c.defects||[]).forEach(d=>currentDef[d.defect]=d.qty);
+  }
+}
+
+function saveControl(){
+  const defects=Object.entries(currentDef).filter(([id,q])=>q>0).map(([defect,qty])=>({defect,qty}));
+  const obj={id:editingControl?.id||"QC-"+String(Date.now()).slice(-6),date:document.getElementById("fDate").value,of:document.getElementById("fOF").value,client:document.getElementById("fClient").value,article:document.getElementById("fArticle").value,phase:document.getElementById("fPhase").value,controlled:Number(document.getElementById("fQty").value),defects};
+  if(!obj.client||!obj.article){toast("Veuillez sélectionner un client et un article");return}
+  if(editingControl)db.controls=db.controls.map(x=>x.id===obj.id?obj:x);else db.controls.push(obj);
+  save();editingControl=null;toast("Contrôle enregistré");go("controls");
+}
+
+function viewControl(id){
+  const c=db.controls.find(x=>x.id===id);if(!c)return;
+  openModal("Détail du contrôle",`<div class="grid grid3"><div><small>Date</small><br><b>${c.date}</b></div><div><small>OF</small><br><b>${esc(c.of)}</b></div><div><small>Phase</small><br><b>${esc(c.phase)}</b></div><div><small>Client</small><br><b>${esc(clientName(c.client))}</b></div><div><small>Article</small><br><b>${esc(articleName(c.article))}</b></div><div><small>Quantité contrôlée</small><br><b>${c.controlled}</b></div></div><hr style="border:0;border-top:1px solid var(--border);margin:18px 0"><h3>Défauts</h3><div class="table-wrap"><table class="table"><tr><th>Classe</th><th>Défaut</th><th>Quantité</th></tr>${c.defects.map(d=>`<tr><td>${esc(defectClass(d.defect))}</td><td>${esc(defectName(d.defect))}</td><td>${d.qty}</td></tr>`).join("")||"<tr><td colspan='3'>Aucun défaut</td></tr>"}</table></div><div class="actions" style="margin-top:16px"><button class="btn" onclick="closeModal();editingControl=db.controls.find(x=>x.id==='${id}');go('new')">Modifier</button><button class="btn danger" onclick="deleteControl('${id}')">Supprimer</button></div>`);
+}
+
+function deleteControl(id){if(confirm("Supprimer ce contrôle ?")){db.controls=db.controls.filter(x=>x.id!==id);save();closeModal();render();toast("Contrôle supprimé")}}
+
+function defects(){
+  return `<div class="page-head"><div><h1>Défauts</h1><p>Catalogue des classes et types de défauts</p></div><button class="btn primary" onclick="inlineDefect()">＋ Ajouter un défaut</button></div>
+  <div class="grid grid2"><div class="card"><div class="section-title">Classes de défauts</div>${db.classes.map((x,i)=>`<div style="display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--border)"><b>${esc(x)}</b><span class="badge neutral">${db.defects.filter(d=>d.class===x).length} types</span></div>`).join("")}</div>
+  <div class="card"><div class="section-title">Types de défauts</div><div class="table-wrap"><table class="table"><thead><tr><th>Classe</th><th>Nom</th><th>Occurrences</th></tr></thead><tbody>${db.defects.map(d=>`<tr><td>${esc(d.class)}</td><td><b>${esc(d.name)}</b></td><td>${defectStats().find(x=>x.id===d.id)?.qty||0}</td></tr>`).join("")}</tbody></table></div></div></div>`;
+}
+
+function analysis(){
+  const stats=defectStats(), total=stats.reduce((s,x)=>s+x.qty,0);
+  return `<div class="page-head"><div><h1>Analyses qualité</h1><p>Analyse des défauts, Pareto et évolution du taux de défaut</p></div></div>
+  <div class="grid grid3">
+    <div class="card kpi"><div class="label">Types de défauts</div><div class="value">${stats.length}</div></div>
+    <div class="card kpi"><div class="label">Occurrences totales</div><div class="value">${total}</div></div>
+    <div class="card kpi"><div class="label">Défaut principal</div><div class="value" style="font-size:18px">${stats[0]?esc(stats[0].name):"—"}</div></div>
+  </div>
+  <div class="grid grid2" style="margin-top:16px">
+    <div class="card"><div class="section-title">Top 5 des défauts</div>${top5Chart(stats)}</div>
+    <div class="card"><div class="section-title">Répartition par type de défaut</div>${donutChart(stats,total)}</div>
+  </div>
+  <div class="card" style="margin-top:16px"><div class="section-title">Pareto des défauts</div>${paretoChart(stats,total)}</div>
+  <div class="card" style="margin-top:16px"><div class="section-title">Évolution du taux de défaut</div>${rateEvolutionChart()}</div>`;
+}
+
+function top5Chart(stats){
+  const a=stats.slice(0,5), max=Math.max(1,...a.map(x=>x.qty));
+  if(!a.length)return "<div class='empty'>Aucune donnée</div>";
+  return `<div style="display:grid;gap:12px;padding:10px 0">${a.map(x=>`<div style="display:grid;grid-template-columns:125px 1fr 55px;align-items:center;gap:10px;font-size:12px"><span>${esc(x.name)}</span><div style="height:28px;background:#eef1ff;border-radius:6px;overflow:hidden"><div style="height:100%;width:${x.qty/max*100}%;background:#6366ee;border-radius:6px"></div></div><b style="text-align:right">${totalPct(x.qty,stats)} %</b></div>`).join("")}</div>`;
+}
+
+function totalPct(q,stats){const t=stats.reduce((s,x)=>s+x.qty,0);return t?(q/t*100).toFixed(1):"0.0"}
+
+function donutChart(stats,total){
+  if(!stats.length)return "<div class='empty'>Aucune donnée</div>";
+  const palette=["#6366ee","#8b5cf6","#f59e0b","#10b981","#ec4899","#0ea5e9","#64748b","#14b8a6","#84cc16","#ef4444"];
+  let acc=0, stops=[];
+  stats.slice(0,10).forEach((x,i)=>{const p=total?x.qty/total*100:0;stops.push(`${palette[i%palette.length]} ${acc}% ${acc+p}%`);acc+=p});
+  return `<div style="display:grid;grid-template-columns:230px 1fr;gap:20px;align-items:center">
+    <div style="width:210px;height:210px;border-radius:50%;background:conic-gradient(${stops.join(",")});position:relative;margin:auto"><div style="position:absolute;inset:52px;background:#fff;border-radius:50%;display:grid;place-items:center;text-align:center"><b>${total}</b><small style="color:var(--muted)">défauts</small></div></div>
+    <div class="legend">${stats.slice(0,10).map((x,i)=>`<div><span><i style="background:${palette[i%palette.length]}"></i>${esc(x.name)}</span><b>${totalPct(x.qty,stats)} %</b></div>`).join("")}</div>
+  </div>`;
+}
+
+function paretoChart(stats,total){
+  if(!stats.length)return "<div class='empty'>Aucune donnée</div>";
+  let cum=0;const a=stats.slice(0,20), max=Math.max(1,...a.map(x=>x.qty));
+  const W=1000,H=350,L=55,R=55,T=20,B=90, PW=W-L-R, PH=H-T-B, bw=PW/a.length*.62;
+  const bars=a.map((x,i)=>{const x0=L+i*PW/a.length+(PW/a.length-bw)/2;const bh=x.qty/max*PH;return `<rect x="${x0}" y="${T+PH-bh}" width="${bw}" height="${bh}" rx="5" fill="#818cf8"/><text x="${x0+bw/2}" y="${T+PH-bh-7}" text-anchor="middle" font-size="12" fill="#374151">${x.qty}</text><text transform="translate(${x0+bw/2},${T+PH+15}) rotate(-28)" text-anchor="end" font-size="11" fill="#64748b">${esc(x.name.slice(0,18))}</text>`}).join("");
+  let path="", points="";
+  a.forEach((x,i)=>{cum+=total?x.qty/total*100:0;const px=L+i*PW/a.length+PW/a.length/2,py=T+PH-(cum/100*PH);path+=(i?"L":"M")+`${px} ${py} `;points+=`<circle cx="${px}" cy="${py}" r="4" fill="#fff" stroke="#ef4444" stroke-width="2"/>`});
+  return `<div style="overflow:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:760px;height:auto">
+  <line x1="${L}" y1="${T}" x2="${L}" y2="${T+PH}" stroke="#6b7280"/><line x1="${L}" y1="${T+PH}" x2="${W-R}" y2="${T+PH}" stroke="#6b7280"/>
+  <line x1="${W-R}" y1="${T}" x2="${W-R}" y2="${T+PH}" stroke="#6b7280"/>
+  ${[0,25,50,75,100].map(p=>{const y=T+PH-p/100*PH;return `<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#edf0f2"/><text x="${W-R+8}" y="${y+4}" font-size="11" fill="#64748b">${p}%</text>`}).join("")}
+  ${[0,.25,.5,.75,1].map(p=>{const y=T+PH-p*PH;return `<text x="${L-8}" y="${y+4}" text-anchor="end" font-size="11" fill="#64748b">${Math.round(max*p)}</text>`}).join("")}
+  ${bars}<path d="${path}" fill="none" stroke="#ef4444" stroke-width="3"/>${points}
+  </svg></div>`;
+}
+
+function rateEvolutionChart(){
+  const byDate={};db.controls.forEach(c=>{byDate[c.date]??={controlled:0,defects:0};byDate[c.date].controlled+=Number(c.controlled||0);byDate[c.date].defects+=c.defects.reduce((s,d)=>s+Number(d.qty||0),0)});
+  let days=Object.keys(byDate).sort();
+  if(!days.length)return "<div class='empty'>Aucune donnée</div>";
+  const values=days.map(d=>byDate[d].controlled?byDate[d].defects/byDate[d].controlled*100:0);
+  const W=1000,H=300,L=55,R=25,T=20,B=55,PW=W-L-R,PH=H-T-B,max=Math.max(12,Math.ceil(Math.max(...values,1)/3)*3);
+  let path="",points="";
+  values.forEach((v,i)=>{const x=L+(days.length===1?PW/2:i*PW/(days.length-1)),y=T+PH-v/max*PH;path+=(i?"L":"M")+`${x} ${y} `;points+=`<circle cx="${x}" cy="${y}" r="5" fill="#fff" stroke="#6366ee" stroke-width="3"/><text x="${x}" y="${y-10}" text-anchor="middle" font-size="10" fill="#4f46e5">${v.toFixed(1)}%</text>`});
+  return `<div style="overflow:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:760px;height:auto">
+  ${[0,3,6,9,12].map(p=>{const y=T+PH-p/max*PH;return `<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#edf0f2"/><text x="${L-8}" y="${y+4}" text-anchor="end" font-size="11" fill="#64748b">${p}%</text>`}).join("")}
+  <line x1="${L}" y1="${T}" x2="${L}" y2="${T+PH}" stroke="#6b7280"/><line x1="${L}" y1="${T+PH}" x2="${W-R}" y2="${T+PH}" stroke="#6b7280"/>
+  <path d="${path}" fill="none" stroke="#6366ee" stroke-width="3"/>${points}
+  ${days.map((d,i)=>{const x=L+(days.length===1?PW/2:i*PW/(days.length-1));return `<text x="${x}" y="${H-15}" text-anchor="middle" font-size="10" fill="#64748b">${d.slice(5).split("-").reverse().join("/")}</text>`}).join("")}
+  </svg></div>`;
+}
+
+function actions(){
+  return `<div class="page-head"><div><h1>Actions correctives</h1><p>Suivi des actions, responsables, délais et efficacité</p></div><button class="btn primary" onclick="newAction()">＋ Nouvelle action</button></div>
+  <div class="card"><div class="table-wrap"><table class="table"><thead><tr><th>Action</th><th>Contrôle</th><th>Responsable</th><th>Échéance</th><th>Statut</th><th>Efficacité</th></tr></thead><tbody>${db.actions.map(a=>`<tr><td><b>${esc(a.title)}</b></td><td>${a.control}</td><td>${esc(a.responsible)}</td><td>${a.due}</td><td><span class="badge ${a.status==="Terminée"?"ok":a.status==="En retard"?"bad":"warn"}">${esc(a.status)}</span></td><td>${esc(a.effectiveness)}</td></tr>`).join("")||"<tr><td colspan='6' class='empty'>Aucune action</td></tr>"}</tbody></table></div></div>`;
+}
+
+function newAction(){
+  openModal("Nouvelle action corrective",`<div class="grid grid2"><div class="field"><label>Action</label><input id="aTitle" placeholder="Décrire l'action"></div><div class="field"><label>Responsable</label><input id="aResp"></div><div class="field"><label>Contrôle</label><select id="aCtrl">${db.controls.map(c=>`<option>${c.id}</option>`).join("")}</select></div><div class="field"><label>Échéance</label><input id="aDue" type="date"></div></div><div style="margin-top:18px;text-align:right"><button class="btn primary" onclick="saveAction()">Enregistrer</button></div>`);
+}
+
+function saveAction(){db.actions.push({id:"AC-"+String(Date.now()).slice(-6),title:document.getElementById("aTitle").value,responsible:document.getElementById("aResp").value,control:document.getElementById("aCtrl").value,due:document.getElementById("aDue").value,status:"En cours",effectiveness:"À vérifier"});save();closeModal();render();toast("Action créée")}
+
+function more(){
+  return `<div class="page-head"><div><h1>Plus</h1><p>Administration et données de référence</p></div></div>
+  <div class="grid grid3">
+  <div class="card"><h3>Clients</h3><p style="color:var(--muted)">${db.clients.length} clients</p><button class="btn" onclick="manageClients()">Gérer</button></div>
+  <div class="card"><h3>Articles</h3><p style="color:var(--muted)">${db.articles.length} articles</p><button class="btn" onclick="manageArticles()">Gérer</button></div>
+  <div class="card"><h3>Classes & défauts</h3><p style="color:var(--muted)">${db.classes.length} classes · ${db.defects.length} types</p><button class="btn" onclick="go('defects')">Gérer</button></div>
+  <div class="card"><h3>Compte</h3><p style="color:var(--muted)">Email : ${esc(session?.email||"—")}<br>Rôle : ${esc(session?.role||"—")}</p><button class="btn danger" onclick="logout()">Déconnexion</button></div>
+  <div class="card"><h3>Données</h3><p style="color:var(--muted)">Sauvegarde locale du navigateur</p><div class="actions"><button class="btn danger" onclick="resetDatabase()">Réinitialiser</button></div></div>
+  </div>`;
+}
+
+function manageClients(){
+  openModal("Gestion des clients",`<div class="actions"><button class="btn primary" onclick="inlineClient()">＋ Nouveau client</button></div><div class="table-wrap" style="margin-top:12px"><table class="table"><tr><th>Code</th><th>Nom</th></tr>${db.clients.map(c=>`<tr><td>${c.id}</td><td>${esc(c.name)}</td></tr>`).join("")}</table></div>`);
+}
+
+function manageArticles(){
+  openModal("Gestion des articles",`<div class="actions"><button class="btn primary" onclick="inlineArticle()">＋ Nouvel article</button></div><div class="table-wrap" style="margin-top:12px"><table class="table"><tr><th>Référence</th><th>Article</th><th>Client</th></tr>${db.articles.map(a=>`<tr><td>${esc(a.ref)}</td><td>${esc(a.name)}</td><td>${esc(clientName(a.client))}</td></tr>`).join("")}</table></div>`);
+}
+
+function inlineClient(){
+  openModal("Créer un nouveau client",`<div class="grid grid2"><div class="field"><label>Code</label><input id="ncCode" placeholder="C004"></div><div class="field"><label>Nom du client</label><input id="ncName"></div></div><div style="margin-top:18px;text-align:right"><button class="btn primary" onclick="createClient()">Créer</button></div>`);
+}
+
+function createClient(){const code=document.getElementById("ncCode").value.trim()||"C"+String(Date.now()).slice(-3),name=document.getElementById("ncName").value.trim();if(!name){toast("Nom obligatoire");return}db.clients.push({id:code,name});save();closeModal();render();toast("Client créé")}
+
+function inlineArticle(){
+  openModal("Créer un nouvel article",`<div class="grid grid2"><div class="field"><label>Référence</label><input id="naRef" placeholder="ART-004"></div><div class="field"><label>Nom / modèle</label><input id="naName"></div><div class="field"><label>Client</label><select id="naClient">${db.clients.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></div></div><div style="margin-top:18px;text-align:right"><button class="btn primary" onclick="createArticle()">Créer</button></div>`);
+}
+
+function createArticle(){const ref=document.getElementById("naRef").value.trim()||"ART-"+String(Date.now()).slice(-3),name=document.getElementById("naName").value.trim(),client=document.getElementById("naClient").value;if(!name){toast("Nom obligatoire");return}db.articles.push({id:"A"+String(Date.now()).slice(-5),ref,name,client});save();closeModal();render();toast("Article créé")}
+
+function inlineDefect(){
+  openModal("Ajouter une classe / un type de défaut",`<div class="grid grid2"><div class="field"><label>Classe existante</label><select id="ndClass"><option value="">— Nouvelle classe —</option>${db.classes.map(c=>`<option>${esc(c)}</option>`).join("")}</select></div><div class="field"><label>Nouvelle classe (facultatif)</label><input id="ndNewClass" placeholder="Ex. Défaut tissu"></div><div class="field"><label>Nom du défaut</label><input id="ndName" placeholder="Ex. Trou tissu"></div></div><p style="font-size:11px;color:var(--muted);margin-top:12px">Vous pouvez répéter cette opération autant de fois que nécessaire.</p><div style="text-align:right;margin-top:15px"><button class="btn primary" onclick="createDefect()">Ajouter</button></div>`);
+}
+
+function createDefect(){
+  const chosen=document.getElementById("ndClass").value,newClass=document.getElementById("ndNewClass").value.trim(),name=document.getElementById("ndName").value.trim(),cl=newClass||chosen;
+  if(!cl||!name){toast("Classe et nom du défaut sont obligatoires");return}
+  if(!db.classes.includes(cl))db.classes.push(cl);
+  const id="D"+String(Date.now()).slice(-6);db.defects.push({id,class:cl,name});save();closeModal();render();toast("Nouveau défaut ajouté");
+}
+
+function refreshArticleSelect(){
+  const cid=document.getElementById("fClient").value, sel=document.getElementById("fArticle");if(!sel)return;
+  sel.innerHTML='<option value="">Choisir un article</option>'+db.articles.filter(a=>!cid||a.client===cid).map(a=>`<option value="${a.id}">${esc(a.ref)} — ${esc(a.name)}</option>`).join("");
+}
+
+function openModal(title,body){document.getElementById("modalTitle").textContent=title;document.getElementById("modalBody").innerHTML=body;document.getElementById("modalBg").classList.add("show")}
+function closeModal(){document.getElementById("modalBg").classList.remove("show")}
+
+function resetDatabase(){
+  if(confirm("Attention : cela rétablira toutes les données initiales de démo. Continuer ?")){
+    db = JSON.parse(JSON.stringify(seed));
+    save();
+    render();
+    toast("Base de données réinitialisée !");
+  }
+}
+
+function network(){const online=navigator.onLine;document.getElementById("networkDot").className="dot "+(online?"":"off");document.getElementById("networkText").textContent=online?"En ligne":"Hors ligne"}
+
+window.addEventListener("online",network);window.addEventListener("offline",network);
+document.getElementById("modalBg").addEventListener("click",e=>{if(e.target.id==="modalBg")closeModal()});
+
+if(session){initApplication()}else{
+  document.querySelector(".app").style.display="none";
+  document.getElementById("authScreen").style.display="flex";
+  showAuth("login");
+}
+
+function exportPDF(){
+  const stats = defectStats();
+  const totalControlled = db.controls.reduce((s,c)=>s+Number(c.controlled||0),0);
+  const totalDefects = db.controls.reduce((s,c)=>s+c.defects.reduce((a,d)=>a+Number(d.qty||0),0),0);
+  const defectRate = totalControlled ? (totalDefects/totalControlled*100).toFixed(2) : "0.00";
+  const conformity = totalControlled ? Math.max(0,100-totalDefects/totalControlled*100).toFixed(2) : "0.00";
+  const rows = db.controls.map(c => {
+    const defects = c.defects.reduce((s,d)=>s+Number(d.qty||0),0);
+    return `<tr>
+      <td>${esc(c.date||"")}</td>
+      <td>${esc(c.of||"")}</td>
+      <td>${esc(clientName(c.client))}</td>
+      <td>${esc(articleName(c.article))}</td>
+      <td>${esc(c.phase||"")}</td>
+      <td>${Number(c.controlled||0)}</td>
+      <td>${defects}</td>
+      <td>${c.controlled ? (defects/c.controlled*100).toFixed(2)+"%" : "0.00%"}</td>
+    </tr>`;
+  }).join("");
+  const defectRows = stats.map((x,i) => {
+    const pct = totalDefects ? (x.qty/totalDefects*100) : 0;
+    const cum = stats.slice(0,i+1).reduce((s,y)=>s+y.qty,0);
+    return `<tr><td>${i+1}</td><td>${esc(x.name)}</td><td>${x.qty}</td><td>${pct.toFixed(1)}%</td><td>${totalDefects ? (cum/totalDefects*100).toFixed(1) : "0.0"}%</td></tr>`;
+  }).join("");
+  const win = window.open("", "_blank");
+  if(!win){ toast("Autorisez les fenêtres pop-up pour exporter le PDF"); return; }
+  win.document.write(`<!doctype html><html><head><meta charset="utf-8">
+  <title>Rapport qualité textile</title>
+  <style>
+    @page{size:A4;margin:14mm}
+    *{box-sizing:border-box}
+    body{font-family:Arial,Helvetica,sans-serif;color:#17201c;font-size:11px;margin:0}
+    h1{font-size:23px;margin:0 0 5px;color:#245d48}
+    h2{font-size:16px;margin:25px 0 10px;color:#245d48}
+    .header{border-bottom:2px solid #2d6a4f;padding-bottom:12px;margin-bottom:16px}
+    .muted{color:#68756f}
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    .kpi{border:1px solid #d9e2dd;border-radius:8px;padding:10px}
+    .kpi b{display:block;font-size:18px;margin-top:4px}
+    table{width:100%;border-collapse:collapse;margin-top:8px}
+    th{background:#eaf2ee;color:#245d48;text-align:left}
+    th,td{border:1px solid #d9e2dd;padding:6px;vertical-align:top}
+    tr{page-break-inside:avoid}
+    .footer{margin-top:25px;padding-top:8px;border-top:1px solid #d9e2dd;font-size:9px;color:#68756f}
+    .empty{padding:15px;border:1px dashed #cbd5d0;color:#68756f}
+    @media print{.no-print{display:none}}
+  </style></head><body>
+    <div class="header">
+      <h1>Rapport de contrôle qualité textile</h1>
+      <div class="muted">Date d'édition : ${new Date().toLocaleString("fr-FR")}</div>
+      <div class="muted">Utilisateur : ${esc(session?.email||"")} — ${esc(session?.role||"")}</div>
+    </div>
+    <div class="grid">
+      <div class="kpi">Contrôles<b>${db.controls.length}</b></div>
+      <div class="kpi">Pièces contrôlées<b>${totalControlled}</b></div>
+      <div class="kpi">Défauts<b>${totalDefects}</b></div>
+      <div class="kpi">Taux de défaut<b>${defectRate}%</b></div>
+    </div>
+    <div class="kpi" style="margin-top:8px">Taux de conformité<b>${conformity}%</b></div>
+    <h2>Historique des contrôles</h2>
+    ${rows ? `<table><thead><tr><th>Date</th><th>OF</th><th>Client</th><th>Article</th><th>Phase</th><th>Qté contrôlée</th><th>Défauts</th><th>Taux défaut</th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="empty">Aucun contrôle enregistré.</div>'}
+    <h2>Pareto des défauts</h2>
+    ${defectRows ? `<table><thead><tr><th>Rang</th><th>Défaut</th><th>Qté</th><th>%</th><th>Cumul</th></tr></thead><tbody>${defectRows}</tbody></table>` : '<div class="empty">Aucun défaut enregistré.</div>'}
+    <div class="footer">Textile Quality Control — Rapport généré depuis l'application.</div>
+    <div class="no-print" style="margin-top:20px"><button onclick="window.print()">Imprimer / Enregistrer en PDF</button></div>
+  </body></html>`);
+  win.document.close();
+  setTimeout(()=>{win.focus();win.print()},350);
+}
+
+function exportExcel(){
+  const controls = db.controls || [];
+  const stats = defectStats();
+  const totalControlled = controls.reduce((s,c)=>s+Number(c.controlled||0),0);
+  const totalDefects = controls.reduce((s,c)=>s+c.defects.reduce((a,d)=>a+Number(d.qty||0),0),0);
+  const controlRows = controls.map(c => [
+    c.date||"", c.of||"", clientName(c.client), articleName(c.article), c.phase||"",
+    Number(c.controlled||0),
+    c.defects.reduce((s,d)=>s+Number(d.qty||0),0),
+    c.defects.map(d=>`${defectName(d.defect)}: ${d.qty}`).join(" | ")
+  ]);
+  const defectRows = stats.map((x,i)=>{
+    const pct=totalDefects?x.qty/totalDefects*100:0;
+    const cum=stats.slice(0,i+1).reduce((s,y)=>s+y.qty,0);
+    return [i+1,x.name,x.qty,pct,cum/Math.max(totalDefects,1)*100];
+  });
+  const actionRows = (db.actions||[]).map(a=>[
+    a.title||"",a.control||"",a.responsible||"",a.due||"",a.status||"",a.effectiveness||""
+  ]);
+
+  const sheets = [
+    {name:"Résumé", rows:[
+      ["Rapport de contrôle qualité textile"],
+      ["Date d'export", new Date().toLocaleString("fr-FR")],
+      ["Utilisateur", session?.email||""],
+      ["Rôle", session?.role||""],
+      [],
+      ["Indicateur","Valeur"],
+      ["Nombre de contrôles",controls.length],
+      ["Pièces contrôlées",totalControlled],
+      ["Défauts",totalDefects],
+      ["Taux de défaut",totalControlled?totalDefects/totalControlled*100:0],
+      ["Taux de conformité",totalControlled?Math.max(0,100-totalDefects/totalControlled*100):0]
+    ]},
+    {name:"Contrôles", rows:[
+      ["Date","OF","Client","Article","Phase","Qté contrôlée","Qté défauts","Détail des défauts"],
+      ...controlRows
+    ]},
+    {name:"Pareto", rows:[
+      ["Rang","Défaut","Qté","%","% cumulé"],
+      ...defectRows
+    ]},
+    {name:"Actions correctives", rows:[
+      ["Action","Contrôle","Responsable","Échéance","Statut","Efficacité"],
+      ...actionRows
+    ]}
+  ];
+
+  function escXml(v){
+    return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
+  }
+  function cell(v){
+    const isNum = typeof v==="number" && Number.isFinite(v);
+    return `<c t="${isNum?"n":"inlineStr"}">${isNum?`<v>${v}</v>`:`<is><t>${escXml(v)}</t></is>`}</c>`;
+  }
+  function sheetXml(rows){
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<sheetData>${rows.map((r,i)=>`<row r="${i+1}">${r.map(cell).join("")}</row>`).join("")}</sheetData>
+</worksheet>`;
+  }
+
+  function crc32(buf){
+    let crc=0xffffffff;
+    for(let i=0;i<buf.length;i++){
+      crc ^= buf[i];
+      for(let j=0;j<8;j++) crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+    }
+    return (crc^0xffffffff)>>>0;
+  }
+  function u16(n){return new Uint8Array([n&255,(n>>>8)&255])}
+  function u32(n){return new Uint8Array([n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255])}
+  function concat(arrs){
+    let n=arrs.reduce((s,a)=>s+a.length,0), out=new Uint8Array(n), p=0;
+    arrs.forEach(a=>{out.set(a,p);p+=a.length}); return out;
+  }
+
+  const te=new TextEncoder();
+  const files=[];
+  function addFile(name,text){
+    const data=te.encode(text), nameB=te.encode(name), crc=crc32(data);
+    files.push({nameB,data,crc});
+  }
+
+  addFile("[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Default Extension="xml" ContentType="application/xml"/>
+<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}
+</Types>`);
+
+  addFile("_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`);
+
+  addFile("xl/workbook.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheets>${sheets.map((s,i)=>`<sheet name="${escXml(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join("")}</sheets></workbook>`);
+
+  addFile("xl/_rels/workbook.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join("")}
+</Relationships>`);
+
+  addFile("xl/styles.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="1"><font><sz val="11"/><name val="Arial"/></font></fonts>
+<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>
+<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellXfs>
+</styleSheet>`);
+
+  sheets.forEach((s,i)=>addFile(`xl/worksheets/sheet${i+1}.xml`,sheetXml(s.rows)));
+
+  let offset=0, locals=[], parts=[];
+  files.forEach(f=>{
+    const local=concat([
+      new Uint8Array([80,75,3,4]),u16(20),u16(0),u16(0),u16(0),u16(0),u32(f.crc),u32(f.data.length),u32(f.data.length),u16(f.nameB.length),u16(0),f.nameB,f.data
+    ]);
+    parts.push(local);
+    locals.push({f,offset});
+    offset+=local.length;
+  });
+
+  const centralStart=offset;
+  const central=[];
+  locals.forEach(({f,offset})=>{
+    central.push(concat([
+      new Uint8Array([80,75,1,2]),u16(20),u16(20),u16(0),u16(0),u16(0),u16(0),u32(f.crc),u32(f.data.length),u32(f.data.length),u16(f.nameB.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset),f.nameB
+    ]));
+  });
+
+  const centralDir=concat(central), end=concat([
+    new Uint8Array([80,75,5,6]),u16(0),u16(0),u16(files.length),u16(files.length),u32(centralDir.length),u32(centralStart),u16(0)
+  ]);
+
+  const zip=concat([...parts,centralDir,end]);
+  const blob=new Blob([zip],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=`textile_quality_control_${new Date().toISOString().slice(0,10)}.xlsx`;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  toast("Fichier Excel (.xlsx) exporté");
+}
+</script>
+</body>
+</html>
